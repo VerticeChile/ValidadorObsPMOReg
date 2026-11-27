@@ -1,2 +1,9 @@
 *.zip
 .DS_Store
+
+**/bin/
+**/obj/
+~$*.xlsx
+test.xlsx
+test.referencias.xlsx
+*.referencias.xlsx

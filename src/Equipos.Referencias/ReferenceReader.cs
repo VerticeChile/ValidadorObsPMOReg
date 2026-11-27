@@ -1,0 +1,36 @@
+using System.Text.Json;
+
+sealed class ReferenceReader
+{
+    private readonly string root;
+    private readonly Dictionary<string, string?> references;
+    private readonly Dictionary<string, IReadOnlyList<Equipment>> cache = new(StringComparer.Ordinal);
+
+    public ReferenceReader(string root, string mappingFile)
+    {
+        this.root = root;
+        var map = JsonSerializer.Deserialize<Dictionary<string, string?>>(File.ReadAllText(mappingFile))
+            ?? throw new InvalidDataException("El JSON de referencias está vacío.");
+        references = map.ToDictionary(x => TextRules.Normalize(x.Key), x => x.Value, StringComparer.Ordinal);
+    }
+
+    public ReferenceData Read(string installation)
+    {
+        if (!references.TryGetValue(TextRules.Normalize(installation), out var relative) || string.IsNullOrWhiteSpace(relative))
+            return new ReferenceData(null, false, []);
+        var path = Path.GetFullPath(relative, root);
+        if (!File.Exists(path)) return new ReferenceData(relative, false, []);
+        if (!cache.TryGetValue(path, out var equipment))
+        {
+            using var source = new ExcelFile(path);
+            var (_, sheet) = source.ReadSheet("Equipos Electricos");
+            equipment = sheet.Descendants(ExcelFile.Main + "row")
+                .Where(r => int.TryParse((string?)r.Attribute("r"), out var number) && number >= 3)
+                .Select(r => new Equipment((string?)r.Attribute("r") ?? "?", source.Value(r, "A"), source.Value(r, "F"), source.Value(r, "G"),
+                    [source.Value(r, "H"), source.Value(r, "I"), source.Value(r, "J")]))
+                .Where(e => !string.IsNullOrWhiteSpace(e.Family)).ToList();
+            cache[path] = equipment;
+        }
+        return new ReferenceData(relative, true, equipment);
+    }
+}
