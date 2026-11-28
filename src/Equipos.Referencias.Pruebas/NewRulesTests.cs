@@ -16,6 +16,7 @@ static class NewRulesTests
         var commentContext = Context(Row("B3", "reles-proteccion"), relay, relay2);
         var text = ReviewRules.Apply(commentContext, rules)?.Text ?? "";
         Assert(text.Contains("sin nombre activo") && text.Contains("23886") && text.Contains("23887") && text.Contains("2 registros con entrada en operación 2023-07-31"), "No se recuperaron los relés de B3.");
+        Assert(text.Contains("ID: 23886: SP S/E ALAMEDA B3-S1") && !text.Contains("comentario", StringComparison.OrdinalIgnoreCase), "La salida final no debe incluir explicaciones del procesamiento.");
         Assert(ReviewRules.Apply(commentContext with { LastOperationDate = new(2017, 12, 31) }, rules) is null,
             "Los relés posteriores al corte deben omitirse sin diagnosticarse como inexistentes.");
         var potential = new Equipment("204", "transformadores-potencial", "", "", [], "1992-01-01", "", "6490 - TP S/E ALAMEDA CT2");
@@ -32,7 +33,7 @@ static class NewRulesTests
         Assert(ReviewRules.Apply(Context(Row("CE-1", "pararrayos"), potential with { Group = "PA S/E ALAMEDA CE-1" }), rules)?.Kind == ObservationKind.Diagnostic, "Se confundieron las familias de equipos.");
         Assert(NotFoundRule.Evaluate(Context(Row("CE-1", "pararrayos", "1"))) is null, "Se afirmó ausencia pese a tener terreno.");
         var transformerRow = Row("unused", "Transformadores de poder") with { Group = "T2D S/E ALAMEDA 66/15 kV 30MVA +UR" };
-        Assert(ReviewRules.Apply(Context(transformerRow), rules)?.Text.Contains("Pendiente de consulta en Real-IOT") == true, "Falta el diagnóstico pendiente de Real-IOT.");
+        Assert(ReviewRules.Apply(Context(transformerRow), rules)?.Text == "No se encontró el equipo en la planilla de referencia. Pendiente consulta en Real-IOT", "Falta el diagnóstico pendiente de Real-IOT.");
         Assert(EquipmentMatching.SameFamily(new("3", "transformadores_2d", "", "", [], "sin fecha"), Context(transformerRow)), "No se aplicó el alias de la familia de transformadores.");
         var afterCut = disconnect with { OperationDate = "2023-07-31" };
         Assert(ReviewRules.Apply(Context(Row("BS2", "desconectadores"), afterCut) with { LastOperationDate = new(2017, 12, 31) }, rules) is null,
