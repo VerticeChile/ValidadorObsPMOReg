@@ -25,7 +25,7 @@ static class OperationDates
 
     public static string Read(ExcelFile source, XElement row, IReadOnlyList<(string Parameter, string Value)> columns, bool dates1904)
     {
-        var dates = columns.Where(pair => TextRules.Normalize(source.Value(row, pair.Parameter)).Contains("FECHADEENTRADAENOPERACION", StringComparison.Ordinal))
+        var dates = columns.Where(pair => Regex.IsMatch(TextRules.Normalize(source.Value(row, pair.Parameter)), "FECHA(?:DE)?ENTRADAENOPERACION"))
             .Select(pair => Format(source.Value(row, pair.Value), source.IsNumeric(row, pair.Value), dates1904))
             .Distinct(StringComparer.Ordinal).ToList();
         return dates.Count switch { 0 => "sin fecha", 1 => dates[0], _ => "fechas en conflicto: " + string.Join(" / ", dates) };

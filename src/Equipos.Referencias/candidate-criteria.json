@@ -4,10 +4,27 @@
       "column": "AK",
       "headerRow": 2,
       "header": "Observación Antumanque"
+    },
+    "cantidad7T": {
+      "column": "AP",
+      "headerRow": 4,
+      "header": "7T"
+    },
+    "cantidadTerreno": {
+      "column": "AQ",
+      "headerRow": 4,
+      "header": "Terreno"
     }
   },
   "criteria": [
-    { "field": "observacionAntumanque", "operator": "notEmpty" },
-    { "field": "observacionAntumanque", "operator": "notEquals", "value": "Sin Observación" }
+    {
+      "field": "observacionAntumanque",
+      "operator": "notEmpty"
+    },
+    {
+      "field": "observacionAntumanque",
+      "operator": "notEquals",
+      "value": "Sin Observación"
+    }
   ]
 }

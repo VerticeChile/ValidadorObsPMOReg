@@ -23,22 +23,23 @@ try
     using var workbook = new ExcelFile(input);
     var review = ReviewReader.Read(workbook, configuration);
     var references = new ReferenceReader(root, mapping);
-    ReviewRule[] rules = [ReviewRules.ReportEquipment];
+    var policy = ReviewPolicy.Load(Path.Combine(AppContext.BaseDirectory, "review-rules.json"));
+    var rules = ReviewRules.Create(policy.RuleOrder);
     var observations = new Dictionary<int, Observation>();
     var candidates = review.Rows.Where(row => CandidateCriteria.Matches(row, configuration.Criteria)).ToList();
     DateOnly? lastOperationDate = filterByDate ? new DateOnly(2017, 12, 31) : null;
     foreach (var row in candidates)
     {
         var reference = references.Read(row.Installation);
-        var filteredReference = reference with { Equipment = EquipmentFilters.ByOperationDate(reference.Equipment, lastOperationDate) };
-        var context = new RuleContext(row, filteredReference);
+        var context = new RuleContext(row, reference, lastOperationDate, policy);
         var observation = ReviewRules.Apply(context, rules);
         if (observation is not null) observations.Add(row.Number, observation);
     }
     ExcelOutput.Write(input, output, review, observations);
     var matched = observations.Values.Count(x => x.Kind == ObservationKind.Match);
     var missing = observations.Values.Count(x => x.Kind == ObservationKind.MissingReference);
-    Console.WriteLine($"Salida: {output}\nRegistros: {review.Rows.Count}; candidatos: {candidates.Count}; excluidos: {review.Rows.Count - candidates.Count}; con coincidencias: {matched}; sin coincidencia verificable: {candidates.Count - observations.Count}; sin referencia: {missing}.");
+    var diagnostic = observations.Values.Count(x => x.Kind == ObservationKind.Diagnostic);
+    Console.WriteLine($"Salida: {output}\nRegistros: {review.Rows.Count}; candidatos: {candidates.Count}; excluidos: {review.Rows.Count - candidates.Count}; con coincidencias: {matched}; diagnósticos: {diagnostic}; sin respuesta: {candidates.Count - observations.Count}; sin referencia: {missing}.");
     return 0;
 }
 catch (Exception ex) { Console.Error.WriteLine($"Error: {ex.Message}"); return 1; }

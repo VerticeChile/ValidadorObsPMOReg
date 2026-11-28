@@ -1,0 +1,14 @@
+{
+  "ruleOrder": [
+    "missingReference",
+    "commentIdentification",
+    "quantityDifference",
+    "reportEquipment",
+    "pendingRealIot",
+    "notFound"
+  ],
+  "materialFamilies": {
+    "Transformadores de poder": ["transformadores_2d", "transformadores_3d"]
+  },
+  "pendingLookupMaterials": ["Transformadores de poder"]
+}
