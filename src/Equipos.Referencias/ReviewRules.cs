@@ -21,16 +21,20 @@ static class ReviewRules
 
         var family = reference.Equipment.Where(e => TextRules.Normalize(e.Family) == TextRules.Normalize(row.Material)).ToList();
         var groupKey = TextRules.Normalize(row.Group);
-        var direct = family.Where(e => TextRules.Normalize(e.Group) == groupKey && groupKey.Length > 0
-            || e.Patios.Any(p => TextRules.Normalize(p) == groupKey && groupKey.Length > 0)
-            || TextRules.Normalize(e.Name) == groupKey && groupKey.Length > 0).ToList();
         var tension = TextRules.Voltage(row.Group, row.Installation);
-        var found = direct.Count > 0 ? direct
-            : TextRules.Normalize(row.Material) == "BARRAS" && tension.Min.HasValue
+        var found = TextRules.Normalize(row.Material) == "BARRAS"
+            ? tension.Min.HasValue
                 ? family.Where(e => e.Patios.Any(p => TextRules.ExplicitVoltages(p).Any(v => v >= tension.Min && v <= tension.Max))).ToList()
-                : [];
+                : []
+            : family.Where(e => groupKey.Length > 0 && TextRules.Normalize(e.Group) == groupKey).ToList();
         if (found.Count == 0) return null;
-        var names = found.Select(e => string.IsNullOrWhiteSpace(e.Name) ? $"[sin Nombre_ACTIVOS, fila {e.Row}]" : e.Name.Trim());
-        return new Observation($"Reportado en planilla {Path.GetFileName(reference.RelativePath)} {found.Count} equipos con tensión {tension.Label} ({string.Join(", ", names)})", ObservationKind.Match);
+        var groups = found.GroupBy(e => e.OperationDate).Select(group =>
+        {
+            var names = group.Select(e => string.IsNullOrWhiteSpace(e.Name) ? $"[sin Nombre_ACTIVOS, fila {e.Row}]" : e.Name.Trim());
+            var date = group.Key.StartsWith("sin fecha", StringComparison.Ordinal) || group.Key.StartsWith("fecha", StringComparison.Ordinal)
+                ? group.Key : "con entrada en operación " + group.Key;
+            return $"{group.Count()} {(group.Count() == 1 ? "registro" : "registros")} {date} ({string.Join(", ", names)})";
+        });
+        return new Observation($"En {Path.GetFileName(reference.RelativePath)} existen {string.Join(", ", groups)}", ObservationKind.Match);
     }
 }

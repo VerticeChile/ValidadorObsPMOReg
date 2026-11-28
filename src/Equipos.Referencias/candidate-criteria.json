@@ -1,0 +1,13 @@
+{
+  "fields": {
+    "observacionAntumanque": {
+      "column": "AK",
+      "headerRow": 2,
+      "header": "Observación Antumanque"
+    }
+  },
+  "criteria": [
+    { "field": "observacionAntumanque", "operator": "notEmpty" },
+    { "field": "observacionAntumanque", "operator": "notEquals", "value": "Sin Observación" }
+  ]
+}

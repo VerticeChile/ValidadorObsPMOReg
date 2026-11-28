@@ -35,5 +35,17 @@ sealed class ExcelFile : IDisposable
         if (type == "inlineStr") return string.Concat(cell.Descendants(Main + "t").Select(t => t.Value));
         return val;
     }
+    public bool IsNumeric(XElement row, string column)
+    {
+        var cell = row.Elements(Main + "c").FirstOrDefault(c => (string?)c.Attribute("r") == column + (string?)row.Attribute("r"));
+        var type = (string?)cell?.Attribute("t");
+        return cell is not null && (type is null or "n");
+    }
+    public bool Uses1904Dates()
+    {
+        using var stream = (zip.GetEntry("xl/workbook.xml") ?? throw new InvalidDataException("Falta xl/workbook.xml")).Open();
+        var value = (string?)XDocument.Load(stream).Root?.Element(Main + "workbookPr")?.Attribute("date1904");
+        return value is "1" or "true";
+    }
     public void Dispose() => zip.Dispose();
 }
