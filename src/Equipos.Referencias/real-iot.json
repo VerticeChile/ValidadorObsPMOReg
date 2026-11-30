@@ -1,0 +1,24 @@
+{
+  "endpoint": "https://real-iot.cl/data/interfaces/mcp/mcp.php",
+  "contextName": "CGE Tx",
+  "redirectUri": "http://127.0.0.1:52847/callback/",
+  "scope": "scada.read",
+  "minimumIntervalMilliseconds": 1500,
+  "maximumRetries": 3,
+  "workTypes": [
+    "Levantamiento Infotecnica 2026 Transformador 2D",
+    "Levantamiento Infotecnica 2026 Transformador 3D"
+  ],
+  "nameVariants": {
+    "TRANSFORMADOR DE PODER": ["T2D", "T3D", "T2D S/E", "T3D S/E"]
+  },
+  "workTypePrefixes": {
+    "Levantamiento Infotecnica 2026 Transformador 2D": ["T2D"],
+    "Levantamiento Infotecnica 2026 Transformador 3D": ["T3D"]
+  },
+  "stateResponses": {
+    "Por Eliminar": "No incluido y marcado para eliminar",
+    "Pendiente Revisión": "No incluido, pendiente de validación en terreno",
+    "Excluidos 7T": "No incluido"
+  }
+}

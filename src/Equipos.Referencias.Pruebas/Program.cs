@@ -57,3 +57,10 @@ if (EquipmentReportRule.Evaluate(nonBars with { Reference = nonBars.Reference wi
 Console.WriteLine("Pruebas de selección, reglas, barras y filtro de fechas: correctas.");
 
 NewRulesTests.Run();
+await RealIotTests.RunAsync();
+await McpOAuthTests.RunAsync();
+if (args.Contains("--native-secrets"))
+{
+    RealIotTests.NativeSecretRoundTrip();
+    await LoopbackTests.RunAsync();
+}

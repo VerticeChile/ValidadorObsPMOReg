@@ -36,9 +36,21 @@ El orden de ejecución se define en `Equipos.Referencias/review-rules.json`. Cad
 2. `commentIdentification`: recupera el nombre y el ID indicado en `Comentario` cuando faltan `ID_ACTIVOS`, `Nombre_ACTIVOS` y paño. Comprueba instalación, familia y código completo del paño; admite sufijos de equipo separados por guion. No interpreta el ID del comentario como ID de Activos ni acredita una consulta externa.
 3. `quantityDifference`: si la observación es `Sobra Equipo en Terreno`, Terreno supera al 7T original y la cantidad encontrada coincide con Terreno, solicita confirmar con Terreno si hay alguna eliminación.
 4. `reportEquipment`: detalla los equipos encontrados y los agrupa por fecha.
-5. `pendingRealIot`: para materiales configurados en `pendingLookupMaterials`, si Terreno es cero y no hay evidencia local, deja pendiente la consulta en Real-IOT. No realiza consultas a ese sistema.
-6. `notFound`: para búsquedas por paño o tensión que no encuentran evidencia y tienen Terreno cero, solicita confirmación zonal. «Nuestros registros» se refiere únicamente a la planilla local de referencia.
+5. `realIot`: con `--real-iot`, usa evidencia obtenida por MCP para responder los transformadores pendientes. La regla no hace consultas de red.
+6. `pendingRealIot`: para materiales configurados en `pendingLookupMaterials`, si Terreno es cero y no hay evidencia local, deja pendiente la consulta en Real-IOT. No realiza consultas a ese sistema.
+7. `notFound`: para búsquedas por paño o tensión que no encuentran evidencia y tienen Terreno cero, solicita confirmación zonal. «Nuestros registros» se refiere únicamente a la planilla local de referencia.
 
 Los campos `cantidad7T` y `cantidadTerreno` se leen de las columnas declaradas en `candidate-criteria.json`. Las equivalencias de familias se declaran en `materialFamilies` de `review-rules.json`. Actualmente se relaciona `Transformadores de poder` con `transformadores_2d` y `transformadores_3d` para reconocer su familia; los equipos distintos de barras continúan vinculándose por paño.
 
 El filtro de 2017 se aplica a los equipos que se incluirán en las observaciones. Las reglas de ausencia consultan la evidencia completa, por lo que un equipo encontrado pero excluido por fecha no se declara inexistente. Si todos sus registros son posteriores al corte, la fila queda sin respuesta. La identificación en comentarios también respeta ese filtro.
+
+## Consulta opcional mediante Real-IOT MCP
+
+La integración está disponible en macOS, Linux y Windows. Primero autoriza esta aplicación y después activa la consulta al ejecutar la revisión:
+
+```sh
+dotnet run --project src/Equipos.Referencias -- mcp login
+dotnet run --project src/Equipos.Referencias -- revision.xlsx reference.json . test.mcp.referencias.xlsx --real-iot
+```
+
+Consulta la [guía de registro, credenciales por sistema, configuración y auditoría](../docs/uso-real-iot-mcp.md). El alcance vigente se mantiene en los 77 transformadores de poder. Sin la opción, el análisis local no cambia.

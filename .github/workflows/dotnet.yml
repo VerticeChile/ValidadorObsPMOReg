@@ -1,0 +1,27 @@
+name: CSharp multiplataforma
+on:
+  push:
+    paths: ['src/**', 'global.json', '.github/workflows/dotnet.yml']
+  pull_request:
+    paths: ['src/**', 'global.json', '.github/workflows/dotnet.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet restore src/Equipos.sln --locked-mode
+      - run: dotnet build src/Equipos.sln --no-restore --configuration Release
+      - run: dotnet src/Equipos.Referencias.Pruebas/bin/Release/net10.0/Equipos.Referencias.Pruebas.dll
+      - name: Probar DPAPI del usuario de Windows
+        if: runner.os == 'Windows'
+        run: dotnet src/Equipos.Referencias.Pruebas/bin/Release/net10.0/Equipos.Referencias.Pruebas.dll --native-secrets

@@ -8,6 +8,7 @@ static class ReviewRules
             ["commentIdentification"] = CommentIdentificationRule.Evaluate,
             ["quantityDifference"] = QuantityDifferenceRule.Evaluate,
             ["reportEquipment"] = EquipmentReportRule.Evaluate,
+            ["realIot"] = RealIotRule.Evaluate,
             ["pendingRealIot"] = PendingRealIotRule.Evaluate,
             ["notFound"] = NotFoundRule.Evaluate
         };

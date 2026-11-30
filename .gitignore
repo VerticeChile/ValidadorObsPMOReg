@@ -7,3 +7,6 @@
 test.xlsx
 test.referencias.xlsx
 *.referencias.xlsx
+*.real-iot.audit.json
+
+/dist/
