@@ -4,5 +4,5 @@ record ReferenceData(string? RelativePath, bool FileExists, IReadOnlyList<Equipm
 record RuleContext(ReviewRow Row, ReferenceData Reference, DateOnly? LastOperationDate = null, ReviewPolicy? Policy = null,
     RealIotEvidence? RealIot = null, IReadOnlyDictionary<string, string>? RealIotResponses = null);
 record Observation(string Text, ObservationKind Kind);
-enum ObservationKind { Match, MissingReference, Diagnostic, PendingRealIot }
+enum ObservationKind { Match, MissingReference, Diagnostic, PendingRealIot, Suppressed }
 delegate Observation? ReviewRule(RuleContext context);

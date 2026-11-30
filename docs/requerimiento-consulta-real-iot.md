@@ -66,8 +66,12 @@ Cada candidato tiene un trabajo `Levantamiento Infotecnica 2026 Transformador 3D
 | Por Eliminar | `{nombre} (No incluido y marcado para eliminar, Motivo: {motivo})` |
 | Pendiente Revisión | `{nombre} (No incluido, pendiente de validación en terreno, Motivo: {motivo})` |
 | Excluidos 7T | `{nombre} (No incluido, Motivo: {motivo})` |
+| Cualquier otro estado informado | `{nombre}` |
+| Equipo identificado sin trabajo Infotécnica 2026 | AX vacía; detener las reglas de esa fila |
 
 El usuario describió el tercer caso como «Excluido 7T»; la etiqueta devuelta por el catálogo consultado es `Excluidos 7T`.
+
+Ajuste confirmado después de la primera ejecución: Penco y Tierra Amarilla muestran únicamente el nombre del equipo. La misma respuesta se aplica a cualquier estado distinto de los tres con texto detallado, sin exigir motivo ni agregarlo a AX. Un estado vacío sigue siendo un dato incompleto; no equivale a otro estado. La ausencia verificada de trabajo 2026 deja AX vacía y se registra en auditoría. No encontrar un equipo sigue siendo un caso pendiente.
 
 Los estados pertenecen al trabajo. La respuesta comunica el motivo documentado; no modifica el estado ni supone que la eliminación ya se haya realizado.
 
@@ -150,10 +154,10 @@ El alcance vigente, confirmado por el usuario, es **sólo Transformadores de pod
 | Varios equipos candidatos | Definir cómo desambiguarlos y qué respuesta dejar si no se logra una identificación inequívoca. |
 | Ningún equipo encontrado por nombre o normalización de espacios | Definir las demás búsquedas alternativas y el texto final. La sustitución del prefijo por siglas se ha probado para CHOCALAN sin obtener coincidencias. |
 | Varios trabajos de Infotécnica 2026 para un equipo | Definir cómo elegir el aplicable o señalar ambigüedad. No se ha acordado elegir automáticamente el más reciente ni dar prioridad a un estado. |
-| Sin trabajo de Infotécnica 2026 | Definir el texto final; no utilizar un trabajo de otro proceso como sustituto. |
+| Sin trabajo de Infotécnica 2026 | Resuelto: AX vacía, sin utilizar un trabajo de otro proceso como sustituto. |
 | Motivo vacío o compuesto solo por líneas de fuente | Definir el texto final. No inventar un motivo. |
 | Varias líneas de motivo después de la limpieza | Definir si conservar saltos de línea o unirlas para la celda de salida. |
-| Estado diferente de los tres acordados | Definir si se mantiene la respuesta pendiente o se incorporan nuevas respuestas. |
+| Estado diferente de los tres acordados | Resuelto: mostrar sólo el nombre del equipo, sin exigir motivo. |
 | Datos distintos entre consultas | Definir cómo comprobar la consistencia de las lecturas y conservar su procedencia. |
 | Filtro de entrada en operación de 2017 | Definir su interacción con estas respuestas. Las fechas planificadas y de cambio de estado del trabajo no son la fecha de entrada en operación del equipo. |
 | Cliente C# independiente | Completar la primera autorización real mediante `mcp login`; el registro, la renovación y la compatibilidad de protocolo están probados con un servidor simulado. Validar esa primera ejecución contra el servidor con la cuenta del usuario. |

@@ -64,6 +64,8 @@ Los tipos de trabajo se obtienen del catálogo y se consideran sólo los configu
 | Por Eliminar | Nombre (No incluido y marcado para eliminar, Motivo: motivo) |
 | Pendiente Revisión | Nombre (No incluido, pendiente de validación en terreno, Motivo: motivo) |
 | Excluidos 7T | Nombre (No incluido, Motivo: motivo) |
+| Cualquier otro estado informado | Sólo el nombre del equipo, sin estado ni motivo |
+| Equipo identificado sin trabajo Infotécnica 2026 | AX vacía |
 
 Se retiran del motivo las líneas que empiezan con `Fuente:`, sin distinguir mayúsculas ni espacios iniciales. Se conserva el resto del texto informado por Real-IOT.
 
@@ -73,7 +75,9 @@ Ejemplo de Alameda:
 T2D S/E ALAMEDA 66/15 kV 30MVA +UR (No incluido y marcado para eliminar, Motivo: EQUIPO NO EXISTE)
 ```
 
-Si no hay equipo verificable, hay varios candidatos o trabajos, falta el motivo, el estado no tiene texto acordado o falla una consulta de la fila, se mantiene la observación pendiente. No se inventa una causa ni se elige el trabajo más reciente. Los fallos al conectar o cargar el catálogo inicial detienen la ejecución sin generar una planilla de resultados. Las consultas se espacian y se reintentan de forma limitada ante límites temporales del servidor.
+Penco y Tierra Amarilla, con trabajos verificados en estados `En Revisión PMO Regulatorio` y `En Recepción PMO`, respectivamente, muestran sólo el nombre del equipo, aunque su motivo esté vacío. Los equipos identificados sin trabajo 2026 quedan registrados como `SkippedNoWork` en la auditoría, sin texto en AX y sin ejecutar una regla posterior que vuelva a escribir el diagnóstico pendiente. No se cuentan como respuestas resueltas.
+
+Si no hay equipo verificable, hay varios candidatos o trabajos, falta el estado, falta el motivo para uno de los tres estados con texto detallado o falla una consulta de la fila, se mantiene la observación pendiente. No se inventa una causa ni se elige el trabajo más reciente. Los fallos al conectar o cargar el catálogo inicial detienen la ejecución sin generar una planilla de resultados. Las consultas se espacian y se reintentan de forma limitada ante límites temporales del servidor.
 
 ## Auditoría
 

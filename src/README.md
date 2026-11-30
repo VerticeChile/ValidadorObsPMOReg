@@ -36,7 +36,7 @@ El orden de ejecución se define en `Equipos.Referencias/review-rules.json`. Cad
 2. `commentIdentification`: recupera el nombre y el ID indicado en `Comentario` cuando faltan `ID_ACTIVOS`, `Nombre_ACTIVOS` y paño. Comprueba instalación, familia y código completo del paño; admite sufijos de equipo separados por guion. No interpreta el ID del comentario como ID de Activos ni acredita una consulta externa.
 3. `quantityDifference`: si la observación es `Sobra Equipo en Terreno`, Terreno supera al 7T original y la cantidad encontrada coincide con Terreno, solicita confirmar con Terreno si hay alguna eliminación.
 4. `reportEquipment`: detalla los equipos encontrados y los agrupa por fecha.
-5. `realIot`: con `--real-iot`, usa evidencia obtenida por MCP para responder los transformadores pendientes. La regla no hace consultas de red.
+5. `realIot`: con `--real-iot`, usa evidencia obtenida por MCP para responder los transformadores pendientes. Para los tres estados configurados genera el texto detallado; para otros estados informados muestra sólo el nombre. Un equipo identificado sin trabajo 2026 deja AX vacía y detiene las reglas. La regla no hace consultas de red.
 6. `pendingRealIot`: para materiales configurados en `pendingLookupMaterials`, si Terreno es cero y no hay evidencia local, deja pendiente la consulta en Real-IOT. No realiza consultas a ese sistema.
 7. `notFound`: para búsquedas por paño o tensión que no encuentran evidencia y tienen Terreno cero, solicita confirmación zonal. «Nuestros registros» se refiere únicamente a la planilla local de referencia.
 

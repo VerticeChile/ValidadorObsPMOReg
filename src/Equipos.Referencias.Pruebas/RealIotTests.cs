@@ -23,7 +23,13 @@ static class RealIotTests
         }
         Assert(RealIotDecisionRules.CleanReason("La fuente de alimentación falla.\r\nFuente: x\r\nOtra línea") == "La fuente de alimentación falla.\nOtra línea", "Se eliminó texto legítimo del motivo.");
         Assert(RealIotDecisionRules.Decide(evidence with { Works = [evidence.Works[0] with { Reason = "Fuente: x" }] }, settings.StateResponses).Status == "MissingReason", "Se inventó un motivo.");
-        Assert(RealIotDecisionRules.Decide(evidence with { Works = [evidence.Works[0] with { State = "En Recepción PMO" }] }, settings.StateResponses).Text is null, "Se generó texto para un estado no definido.");
+        foreach (var state in new[] { "En Recepción PMO", "En Revisión PMO Regulatorio", "Otro estado" })
+        foreach (var reason in new[] { "", "Fuente: x", "Un motivo que no debe mostrarse" })
+        {
+            var result = RealIotDecisionRules.Decide(evidence with { Works = [evidence.Works[0] with { State = state, Reason = reason }] }, settings.StateResponses);
+            Assert(result.Status == "Resolved" && result.Text == Fixture.Name, "Otros estados deben mostrar sólo el nombre, incluso sin motivo.");
+        }
+        Assert(RealIotDecisionRules.Decide(evidence with { Works = [evidence.Works[0] with { State = "" }] }, settings.StateResponses).Text is null, "Un estado vacío no es un estado verificado.");
 
         var compactRow = row with { Group = "T2D S/E ALAMEDA 66/15 KV 30 MVA +UR" };
         Assert((await reader.ReadAsync(compactRow, default)).Status == RealIotLookupStatus.Verified, "No se normalizaron los espacios de la potencia.");
@@ -38,6 +44,11 @@ static class RealIotTests
         Assert(RealIotRule.Evaluate(context with { Row = row with { Material = "pararrayos" } }) is null, "Se amplió Real-IOT a otro material.");
         Assert(RealIotRule.Evaluate(context with { Reference = context.Reference with { Equipment = [new("1", "transformadores_2d", "Local", row.Group, [], "1990-01-01")] } }) is null, "Se consultó el remoto pese a existir evidencia local.");
         Assert(ReviewRules.Apply(context with { RealIot = evidence with { Status = RealIotLookupStatus.QueryFailed } }, ReviewRules.Create(policy.RuleOrder))?.Kind == ObservationKind.PendingRealIot, "Un error se interpretó como ausencia definitiva.");
+        var noWork = evidence with { Status = RealIotLookupStatus.WorkNotFound, Works = [] };
+        var omitted = ReviewRules.Apply(context with { RealIot = noWork }, ReviewRules.Create(policy.RuleOrder));
+        Assert(omitted?.Kind == ObservationKind.Suppressed && omitted.Text == "", "Sin trabajo 2026 debe detener las reglas y dejar AX vacía.");
+        Assert(RealIotDecisionRules.Decide(noWork, settings.StateResponses).Status == "SkippedNoWork", "La omisión debe quedar identificada en la auditoría.");
+        Assert(ReviewRules.Apply(context with { RealIot = evidence with { Status = RealIotLookupStatus.EquipmentNotFound, Candidates = [], Works = [] } }, ReviewRules.Create(policy.RuleOrder))?.Kind == ObservationKind.PendingRealIot, "No encontrar el equipo no equivale a verificar que no tiene trabajo.");
 
         foreach (var mode in new[] { "ambiguous-equipment", "missing-work", "ambiguous-work", "wrong-header", "bad-page", "wrong-winding" })
         {

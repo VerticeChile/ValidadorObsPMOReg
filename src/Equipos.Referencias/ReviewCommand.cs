@@ -51,9 +51,9 @@ static class ReviewCommand
                     var decision = RealIotDecisionRules.Decide(evidence, settings.StateResponses);
                     observation = ReviewRules.Apply(context with { RealIot = evidence, RealIotResponses = settings.StateResponses }, rules);
                     audit.Add(new(row.Number, row.Installation, row.Group, row.Material, decision, evidence));
-                    if (audit.Count % 10 == 0) Console.WriteLine($"Real-IOT: {audit.Count} filas consultadas; {audit.Count(a => a.Decision.Text is not null)} resueltas.");
+                    if (audit.Count % 10 == 0) Console.WriteLine($"Real-IOT: {audit.Count} filas consultadas; {audit.Count(a => !string.IsNullOrEmpty(a.Decision.Text))} resueltas.");
                 }
-                if (observation is not null) observations.Add(row.Number, observation);
+                if (observation is not null && observation.Kind != ObservationKind.Suppressed) observations.Add(row.Number, observation);
             }
             if (settings is not null)
             {
@@ -69,6 +69,6 @@ static class ReviewCommand
         var missing = observations.Values.Count(x => x.Kind == ObservationKind.MissingReference);
         var diagnostic = observations.Values.Count(x => x.Kind is ObservationKind.Diagnostic or ObservationKind.PendingRealIot);
         Console.WriteLine($"Salida: {output}\nRegistros: {review.Rows.Count}; candidatos: {candidates.Count}; excluidos: {review.Rows.Count - candidates.Count}; con coincidencias: {matched}; diagnósticos: {diagnostic}; sin respuesta: {candidates.Count - observations.Count}; sin referencia: {missing}.");
-        if (settings is not null) Console.WriteLine($"Real-IOT: {audit.Count} filas consultadas; {audit.Count(a => a.Decision.Text is not null)} resueltas. Auditoría: {auditPath}");
+        if (settings is not null) Console.WriteLine($"Real-IOT: {audit.Count} filas consultadas; {audit.Count(a => !string.IsNullOrEmpty(a.Decision.Text))} resueltas. Auditoría: {auditPath}");
     }
 }
