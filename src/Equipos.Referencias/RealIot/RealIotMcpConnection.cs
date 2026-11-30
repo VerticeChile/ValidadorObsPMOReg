@@ -6,7 +6,7 @@ using ModelContextProtocol.Authentication;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
-sealed class RealIotAuthenticationException(string message) : Exception(message);
+sealed class RealIotAuthenticationException(string message, Exception? innerException = null) : Exception(message, innerException);
 sealed class RealIotQueryException(string message) : Exception(message);
 
 sealed class RealIotMcpConnection(McpClient client, RealIotSettings settings) : IRealIotTools, IAsyncDisposable
@@ -20,7 +20,9 @@ sealed class RealIotMcpConnection(McpClient client, RealIotSettings settings) : 
         var cache = new McpTokenCache(SecretStore.Create(settings));
         if (!interactive && await cache.GetTokensAsync(cancellationToken) is null)
             throw new RealIotAuthenticationException("Real-IOT no está autorizado para esta aplicación. Ejecuta primero 'mcp login'.");
-        var http = new HttpClient { Timeout = TimeSpan.FromMinutes(interactive ? 7 : 1) };
+        var buffered = new BufferedRequestHandler(new HttpClientHandler());
+        var http = new HttpClient(new PublicClientRegistrationHandler(settings.Endpoint, buffered))
+            { Timeout = TimeSpan.FromMinutes(interactive ? 7 : 1) };
         var transport = new HttpClientTransport(new HttpClientTransportOptions
         {
             Endpoint = settings.Endpoint, TransportMode = HttpTransportMode.StreamableHttp, EnableStandaloneGetStream = false,
@@ -46,13 +48,26 @@ sealed class RealIotMcpConnection(McpClient client, RealIotSettings settings) : 
             }
             catch { await client.DisposeAsync(); throw; }
         }
-        catch (OperationCanceledException) { await transport.DisposeAsync(); throw; }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { await transport.DisposeAsync(); throw; }
         catch (Exception ex) when (ex is not RealIotAuthenticationException && ex is not RealIotQueryException)
         {
             await transport.DisposeAsync();
-            throw new RealIotAuthenticationException("No se pudo conectar o autorizar el MCP de Real-IOT. Revisa la red y ejecuta 'mcp login'. No se generó la planilla.");
+            throw new RealIotAuthenticationException(ConnectionError(ex, buffered), ex);
         }
         catch { await transport.DisposeAsync(); throw; }
+    }
+
+    internal static string ConnectionError(Exception exception, BufferedRequestHandler request)
+    {
+        var errors = new List<Exception>();
+        for (var error = exception; error is not null; error = error.InnerException) errors.Add(error);
+        var authorization = errors.OfType<RealIotAuthenticationException>().FirstOrDefault();
+        if (authorization is not null) return authorization.Message;
+        var reason = errors.Any(e => e is TimeoutException or OperationCanceledException) ? "Tiempo de espera agotado"
+            : request.LastStatus is { } status && (int)status >= 400 ? $"El servidor respondió HTTP {(int)status}"
+            : "Fallo de conexión: " + string.Join(" → ", errors.Select(e => e.GetType().Name));
+        // Sólo tipos, estado HTTP y ruta sin query: nunca mensajes OAuth, cuerpos ni tokens.
+        return $"No se pudo conectar o autorizar Real-IOT. {reason}" + (request.LastRequest is null ? "." : $" en {request.LastRequest}.");
     }
 
     public async Task<JsonElement> CallAsync(string tool, IReadOnlyDictionary<string, object?> arguments, CancellationToken cancellationToken)

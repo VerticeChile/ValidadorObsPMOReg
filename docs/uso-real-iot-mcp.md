@@ -27,6 +27,8 @@ El SDK oficial de MCP realiza el flujo Authorization Code con PKCE S256 y compru
 
 El consentimiento dispone de cinco minutos. Si se cancela o caduca, vuelve a ejecutar `mcp login`. Si la URL no se abre automáticamente, ábrela en un navegador del mismo equipo. El retorno debe llegar al proceso de consola que sigue esperando.
 
+La conexión envía los cuerpos con `Content-Length`, porque el IIS de Real-IOT no responde a los POST enviados por bloques (`chunked`). Para el registro nativo se usa el método público `none` cuando es el único anunciado por el servidor, corrigiendo el valor `client_secret_post` que solicita el SDK 2.4. El flujo sigue usando PKCE; no requiere un secreto de cliente. Si la conexión falla, el diagnóstico muestra el estado HTTP o el tiempo de espera y la ruta, sin cuerpos, tokens ni parámetros OAuth.
+
 ## Ejecutar la revisión
 
 ```sh
