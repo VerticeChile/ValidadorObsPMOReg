@@ -14,9 +14,9 @@ static class McpOAuthTests
         var server = new OAuthFixture();
         var secret = new RealIotTests.MemorySecret();
         var cache = new McpTokenCache(secret);
-        using var http = new HttpClient(new PublicClientRegistrationHandler(new Uri(OAuthFixture.Origin + "/mcp"),
-            new BufferedRequestHandler(server)), false);
-        await using (var client = await ConnectAsync(http, cache, server.Authorize)) await client.ListToolsAsync();
+        var compatibility = new OAuthCompatibilityHandler(new Uri(OAuthFixture.Origin + "/mcp"), new BufferedRequestHandler(server));
+        using var http = new HttpClient(compatibility, false);
+        await using (var client = await ConnectAsync(http, cache, (context, token) => server.Authorize(compatibility.RestoreAuthorizationQuery(context), token))) await client.ListToolsAsync();
         Check(server.Registrations == 1 && server.Authorizations == 1 && server.PkceValidated, "No se completó DCR/OAuth/PKCE.");
         var tokens = await cache.GetTokensAsync(default) ?? throw new Exception("No se guardaron los tokens.");
         Check(tokens.ClientId == "fixture-client" && tokens.RefreshToken == "fixture-refresh", "No se persistió el registro.");
@@ -29,10 +29,10 @@ static class McpOAuthTests
         try { await using var client = await ConnectAsync(http, badCache, (_, _) => Task.FromResult<AuthorizationResult?>(new AuthorizationResult { Code = "fixture-code", State = "incorrecto", Iss = OAuthFixture.Origin })); }
         catch (Exception) { rejected = true; }
         Check(rejected && await badCache.GetTokensAsync(default) is null, "Se aceptó un callback con state incorrecto.");
-        var confidentialServer = new OAuthFixture(publicOnly: false);
-        using var confidentialHttp = new HttpClient(new PublicClientRegistrationHandler(new Uri(OAuthFixture.Origin + "/mcp"),
-            new BufferedRequestHandler(confidentialServer)));
-        await using (var client = await ConnectAsync(confidentialHttp, new McpTokenCache(new RealIotTests.MemorySecret()), confidentialServer.Authorize))
+        var confidentialServer = new OAuthFixture(publicOnly: false, queryEndpoints: false);
+        var confidentialCompatibility = new OAuthCompatibilityHandler(new Uri(OAuthFixture.Origin + "/mcp"), new BufferedRequestHandler(confidentialServer));
+        using var confidentialHttp = new HttpClient(confidentialCompatibility);
+        await using (var client = await ConnectAsync(confidentialHttp, new McpTokenCache(new RealIotTests.MemorySecret()), (context, token) => confidentialServer.Authorize(confidentialCompatibility.RestoreAuthorizationQuery(context), token)))
             await client.ListToolsAsync();
         Check(confidentialServer.Registrations == 1, "No se preservó el método anunciado por otro servidor.");
         using var diagnostic = new BufferedRequestHandler(new HttpClientHandler());
@@ -55,7 +55,7 @@ static class McpOAuthTests
     }
     private static void Check(bool condition, string message) { if (!condition) throw new Exception(message); }
 
-    private sealed class OAuthFixture(bool publicOnly = true) : HttpMessageHandler
+    private sealed class OAuthFixture(bool publicOnly = true, bool queryEndpoints = true) : HttpMessageHandler
     {
         public const string Origin = "https://real-iot.fixture";
         public int Registrations, Refreshes, Authorizations;
@@ -66,6 +66,11 @@ static class McpOAuthTests
         {
             Authorizations++;
             var query = HttpUtility.ParseQueryString(context.AuthorizationUri.Query);
+            Check(queryEndpoints
+                ? context.AuthorizationUri.AbsolutePath == "/oauth.php" && query.GetValues("route") is ["authorize"] && query["tenant"] == "fixture+scope"
+                : context.AuthorizationUri.AbsolutePath == "/authorize" && query["route"] is null,
+                "Se alteraron los parámetros publicados del endpoint de autorización.");
+            Check(query.GetValues("state")?.Length == 1 && query["redirect_uri"] == context.RedirectUri.AbsoluteUri, "Se alteró state o callback al restaurar la URL.");
             challenge = query["code_challenge"]!;
             Check(query["scope"] == "scada.read" && query["code_challenge_method"] == "S256", "Scope o PKCE incorrectos.");
             return Task.FromResult<AuthorizationResult?>(new AuthorizationResult { Code = "fixture-code", State = query["state"], Iss = Origin });
@@ -76,9 +81,10 @@ static class McpOAuthTests
                 Check(request.Content.Headers.ContentLength.HasValue && request.Headers.TransferEncodingChunked != true,
                     "El envío a IIS requiere Content-Length y no debe usar chunked.");
             var path = request.RequestUri!.AbsolutePath;
+            var route = HttpUtility.ParseQueryString(request.RequestUri.Query)["route"];
             if (path == "/resource") return Json(new { resource = Origin + "/mcp", authorization_servers = new[] { Origin }, scopes_supported = new[] { "scada.read" } });
-            if (path == "/.well-known/oauth-authorization-server") return Json(new { issuer = Origin, authorization_endpoint = Origin + "/authorize", token_endpoint = Origin + "/token", registration_endpoint = Origin + "/register", response_types_supported = new[] { "code" }, grant_types_supported = new[] { "authorization_code", "refresh_token" }, token_endpoint_auth_methods_supported = new[] { publicOnly ? "none" : "client_secret_post" }, code_challenge_methods_supported = new[] { "S256" }, scopes_supported = new[] { "scada.read" } });
-            if (path == "/register")
+            if (path == "/.well-known/oauth-authorization-server") return Json(new { issuer = Origin, authorization_endpoint = Origin + (queryEndpoints ? "/oauth.php?route=authorize&tenant=fixture%2Bscope&state=published-state" : "/authorize"), token_endpoint = Origin + (queryEndpoints ? "/oauth.php?route=token" : "/token"), registration_endpoint = Origin + (queryEndpoints ? "/oauth.php?route=register" : "/register"), response_types_supported = new[] { "code" }, grant_types_supported = new[] { "authorization_code", "refresh_token" }, token_endpoint_auth_methods_supported = new[] { publicOnly ? "none" : "client_secret_post" }, code_challenge_methods_supported = new[] { "S256" }, scopes_supported = new[] { "scada.read" } });
+            if (path == "/register" || path == "/oauth.php" && route == "register")
             {
                 Registrations++;
                 using var registration = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
@@ -87,7 +93,7 @@ static class McpOAuthTests
                 Check(registration.RootElement.GetProperty("redirect_uris")[0].GetString() == "http://127.0.0.1:52847/callback/", "Callback distinto al registrado.");
                 return Json(new { client_id = "fixture-client", token_endpoint_auth_method = "none", redirect_uris = new[] { "http://127.0.0.1:52847/callback/" } });
             }
-            if (path == "/token")
+            if (path == "/token" || path == "/oauth.php" && route == "token")
             {
                 var fields = HttpUtility.ParseQueryString(await request.Content!.ReadAsStringAsync(token));
                 Check(fields["client_id"] == "fixture-client", "Se perdió el client_id registrado.");

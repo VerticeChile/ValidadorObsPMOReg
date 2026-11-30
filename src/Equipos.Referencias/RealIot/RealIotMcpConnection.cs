@@ -21,7 +21,8 @@ sealed class RealIotMcpConnection(McpClient client, RealIotSettings settings) : 
         if (!interactive && await cache.GetTokensAsync(cancellationToken) is null)
             throw new RealIotAuthenticationException("Real-IOT no está autorizado para esta aplicación. Ejecuta primero 'mcp login'.");
         var buffered = new BufferedRequestHandler(new HttpClientHandler());
-        var http = new HttpClient(new PublicClientRegistrationHandler(settings.Endpoint, buffered))
+        var compatibility = new OAuthCompatibilityHandler(settings.Endpoint, buffered);
+        var http = new HttpClient(compatibility)
             { Timeout = TimeSpan.FromMinutes(interactive ? 7 : 1) };
         var transport = new HttpClientTransport(new HttpClientTransportOptions
         {
@@ -32,7 +33,7 @@ sealed class RealIotMcpConnection(McpClient client, RealIotSettings settings) : 
                 RedirectUri = settings.RedirectUri, Scopes = settings.Scope.Split(' ', StringSplitOptions.RemoveEmptyEntries), TokenCache = cache,
                 ScopeSelector = _ => settings.Scope.Split(' ', StringSplitOptions.RemoveEmptyEntries),
                 DynamicClientRegistration = new() { ClientName = "Equipos Referencias", ApplicationType = "native" },
-                AuthorizationCallbackHandler = interactive ? BrowserAuthorization.AuthorizeAsync
+                AuthorizationCallbackHandler = interactive ? (context, token) => BrowserAuthorization.AuthorizeAsync(compatibility.RestoreAuthorizationQuery(context), token)
                     : (_, _) => throw new RealIotAuthenticationException("La sesión necesita autorización. Ejecuta 'mcp login'.")
             }
         }, http, ownsHttpClient: true);

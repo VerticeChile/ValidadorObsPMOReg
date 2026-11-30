@@ -29,6 +29,8 @@ El consentimiento dispone de cinco minutos. Si se cancela o caduca, vuelve a eje
 
 La conexión envía los cuerpos con `Content-Length`, porque el IIS de Real-IOT no responde a los POST enviados por bloques (`chunked`). Para el registro nativo se usa el método público `none` cuando es el único anunciado por el servidor, corrigiendo el valor `client_secret_post` que solicita el SDK 2.4. El flujo sigue usando PKCE; no requiere un secreto de cliente. Si la conexión falla, el diagnóstico muestra el estado HTTP o el tiempo de espera y la ruta, sin cuerpos, tokens ni parámetros OAuth.
 
+La URL del navegador también conserva la consulta del endpoint de autorización publicado (en Real-IOT, `route=authorize`). El SDK 2.4 la reemplaza al agregar los parámetros OAuth; la capa de compatibilidad recupera esos parámetros del descubrimiento y conserva los valores generados de `state`, PKCE y retorno. Si quedó abierta una ejecución anterior con una URL sin `route`, cancélala con Ctrl+C y vuelve a ejecutar `mcp login`; utiliza la nueva URL.
+
 ## Ejecutar la revisión
 
 ```sh
